@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Security Assistant</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; background: #f5f5f5; }
+    h1 { color: #333; }
+    button { background: #2563eb; color: white; padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; }
+    button:hover { background: #1d4ed8; }
+    #results { margin-top: 24px; }
+    .check { background: white; padding: 12px 16px; margin: 8px 0; border-radius: 6px; border-left: 5px solid #ccc; }
+    .ok { border-color: #22c55e; }
+    .warning { border-color: #f59e0b; }
+    .unknown { border-color: #94a3b8; }
+    #analysis { background: white; padding: 20px; border-radius: 8px; margin-top: 16px; white-space: pre-wrap; line-height: 1.6; }
+    #chat { margin-top: 32px; }
+    #chat input { width: 70%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
+    #answer { background: white; padding: 16px; border-radius: 8px; margin-top: 12px; white-space: pre-wrap; }
+    .loading { color: #888; font-style: italic; }
+  </style>
+</head>
+<body>
+  <h1>Security Assistant</h1>
+  <p>Scan your computer for common security issues!
+  <button onclick="runScan()">Run Security Scan</button>
+  <div id="results"></div>
+
+  <div id="chat" style="display:none">
+    <h2>Ask a Question</h2>
+    <input type="text" id="questionInput" placeholder="e.g. What is a firewall?" />
+    <button onclick="askQuestion()">Ask</button>
+    <div id="answer"></div>
+  </div>
+
+  <script>
+    async function runScan() {
+      document.getElementById("results").innerHTML = "<p class='loading'>Scanning your system... this may take 30–60 seconds.</p>";
+      const res = await fetch("/scan", { method: "POST" });
+      const data = await res.json();
+
+      let html = "<h2>Scan Results</h2>";
+      data.results.forEach(r => {
+        html += `<div class="check ${r.status}"><strong>${r.name}</strong>: ${r.detail}</div>`;
+      });
+      html += `<h2>AI Analysis</h2><div id="analysis">${data.analysis}</div>`;
+      document.getElementById("results").innerHTML = html;
+      document.getElementById("chat").style.display = "block";
+    }
+
+    async function askQuestion() {
+      const q = document.getElementById("questionInput").value;
+      if (!q) return;
+      document.getElementById("answer").innerHTML = "<p class='loading'>Thinking...</p>";
+      const res = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: q })
+      });
+      const data = await res.json();
+      document.getElementById("answer").innerHTML = data.answer;
+    }
+  </script>
+</body>
+</html>
